@@ -37,6 +37,7 @@
   .btn:active{transform:translateY(1px)}
   .btn-add{background:#0b2a6b;color:#fff}
   .btn-excel{background:#137333;border-color:#137333;color:#fff;font-size:16px}
+  .btn-pdf{background:#c62828;border-color:#c62828;color:#fff;font-size:16px}
   .btn-danger{border-color:#b3261e;color:#b3261e}
   .msg{font-size:14px;font-weight:700;min-height:20px;margin:10px 0 0}
   .msg.ok{color:#137333}.msg.err{color:#b3261e}
@@ -122,9 +123,13 @@
     table.sheet th,.datebar,.depbar,.wdbar{font-size:7.5px!important}
     .actions .btn{flex:1 1 auto}
   }
+  @page{size:A4 portrait;margin:8mm}
   @media print{
+    *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
     body{background:#fff}.panel,.no-print{display:none!important}
     .wrap{max-width:none;padding:0}.sheet-box{border:0;padding:0}
+    table.sheet{width:100%}
+    table.sheet tr{break-inside:avoid}
   }
 </style>
 </head>
@@ -193,6 +198,7 @@
       </div>
       <div class="actions">
         <button class="btn btn-add" type="submit" id="btnAdd">Deposit</button>
+        <button class="btn btn-pdf admin-only" hidden type="button" id="btnPdf">⬇ দিন শেষে PDF ডাউনলোড</button>
         <button class="btn btn-excel admin-only" hidden type="button" id="btnExcel">⬇ দিন শেষে Excel ডাউনলোড</button>
         <div class="field admin-only" hidden style="min-width:160px">
           <label for="fDate">শিটের তারিখ</label>
@@ -206,7 +212,7 @@
   <!-- Daily editable fields: values go into the sheet and the Excel download -->
   <section class="panel admin-only" hidden aria-labelledby="dailyTitle">
     <h2 id="dailyTitle">প্রতিদিনের এডিট</h2>
-    <p class="sub">Actual Agent Cash in Hand, LOAN TO ASSS, Cash Used For Agent Bank, Bank Discrepancy, Expenditure Details, Total Today Expenditure, Total Borrower আর Total Account প্রতিদিন এখানে বদলান — নিচের শিটে সাথে সাথে বসবে, দিন শেষে Excel ডাউনলোডেও এই মানগুলোই আসবে। LOAN TO ASSS + Cash Used For Agent Bank + Bank Discrepancy = মোট Cash Used For Agent Bank, আর Actual Agent Cash in Hand = Cash In Hand − মোট Cash Used For Agent Bank; তিনটার যেকোনো একটা বদলালেই মোট আর Actual সাথে সাথে বদলাবে। Actual-এর ঘরে সরাসরি টাকার পরিমাণও লিখতে পারবেন।</p>
+    <p class="sub">Actual Agent Cash in Hand, LOAN TO ASSS, Cash Used For Agent Bank, Bank Discrepancy, Expenditure Details, Total Today Expenditure, Total Borrower আর Total Account প্রতিদিন এখানে বদলান — নিচের শিটে সাথে সাথে বসবে, দিন শেষে PDF ডাউনলোডেও এই মানগুলোই আসবে। LOAN TO ASSS + Cash Used For Agent Bank + Bank Discrepancy = মোট Cash Used For Agent Bank, আর Actual Agent Cash in Hand = Cash In Hand − মোট Cash Used For Agent Bank; তিনটার যেকোনো একটা বদলালেই মোট আর Actual সাথে সাথে বদলাবে। Actual-এর ঘরে সরাসরি টাকার পরিমাণও লিখতে পারবেন।</p>
     <div class="dgrid" id="dailyGrid"></div>
   </section>
 
@@ -215,7 +221,7 @@
     <summary>দিন শেষের হিসাব — Balance / Cash বসান (Admin)</summary>
     <div class="inside">
       <div class="sgrid" id="summaryGrid"></div>
-      <p class="note">Actual Agent Cash in Hand, LOAN TO ASSS, Cash Used For Agent Bank আর Bank Discrepancy উপরের “প্রতিদিনের এডিট” প্যানেলে বদলান। Cash In Hand, মোট Cash Used For Agent Bank আর Total Amt নিজে নিজে হিসাব হবে, Excel ডাউনলোডেও এই মানই আসবে।</p>
+      <p class="note">Actual Agent Cash in Hand, LOAN TO ASSS, Cash Used For Agent Bank আর Bank Discrepancy উপরের “প্রতিদিনের এডিট” প্যানেলে বদলান। Cash In Hand, মোট Cash Used For Agent Bank আর Total Amt নিজে নিজে হিসাব হবে, PDF ডাউনলোডেও এই মানই আসবে।</p>
     </div>
   </details>
 
@@ -224,6 +230,7 @@
   <div class="sheet-box admin-only" hidden id="sheetBox" aria-label="দৈনিক লেনদেনের শিট"></div>
 
   <div class="actions no-print admin-only" hidden style="margin:12px 2px">
+    <button class="btn btn-pdf" type="button" id="btnPdf2">⬇ দিন শেষে PDF ডাউনলোড</button>
     <button class="btn btn-excel" type="button" id="btnExcel2">⬇ দিন শেষে Excel ডাউনলোড</button>
     <button class="btn" type="button" id="btnNewDay">নতুন দিন (খালি শিট)</button>
     <button class="btn" type="button" id="btnReset">10-12-2026-এর আসল শিটে ফিরুন</button>
@@ -619,6 +626,26 @@ function downloadExcel(){
 }
 $("btnExcel").addEventListener("click",downloadExcel);
 $("btnExcel2").addEventListener("click",downloadExcel);
+/* ===== PDF download: same sheet, same colours, A4 portrait =====
+   Print CSS shows only the sheet (panels/buttons hidden) with exact
+   colours, so "Save as PDF" gives a PDF just like his Google-Sheets
+   PDF: logo at top, seal + signature in Prepared By at the bottom. */
+function downloadPdf(){
+  if(role!=="admin")return;
+  var months=["January","February","March","April","May","June","July","August","September","October","November","December"];
+  var p=state.date.split("-");
+  var name=p[2]+"_"+months[Number(p[1])-1]+"_Transaction_"+p[0];
+  var oldTitle=document.title;
+  document.title=name;
+  function restore(){document.title=oldTitle}
+  window.addEventListener("afterprint",restore,{once:true});
+  setMsg("PDF সেভ করুন: Destination — Save as PDF, Paper size — A4, Layout — Portrait, Margins — Default রাখুন। শিটের রং (সবুজ/লাল/হলুদ) আর সিল-সিগনেচার PDF-এই আসবে।",true);
+  window.print();
+  setTimeout(restore,2000);
+}
+$("btnPdf").addEventListener("click",downloadPdf);
+$("btnPdf2").addEventListener("click",downloadPdf);
+
 $("btnGithub").addEventListener("click",function(){
   download(new Blob(["<!doctype html>\n"+document.documentElement.outerHTML],{type:"text/html"}),"index.html");
   setMsg("index.html ডাউনলোড হয়েছে — GitHub repository-তে upload করুন।",true);
@@ -645,7 +672,7 @@ $("btnSignature").addEventListener("click",function(){
 /* ===== Admin / User =====
    User: Manual Entry form only — no sheet, totals or downloads.
    Admin (Rehan): PIN-locked. Correct PIN opens sheet, daily edits,
-   day-end Actual Cash check, Excel download, everything.
+   day-end Actual Cash check, PDF download, everything.
    Switching back to User locks Admin again, so the PIN is asked
    every time Admin is opened. */
 var role="user";
@@ -660,7 +687,7 @@ function setRole(r){
   $("roleUser").setAttribute("aria-pressed",admin?"false":"true");
   $("roleAdmin").setAttribute("aria-pressed",admin?"true":"false");
   $("roleNote").textContent=admin
-    ? "Admin: সব এডিট, দিন শেষে Actual Cash মিলানো আর Excel ডাউনলোড — সব আপনার হাতে। User-এ চাপলেই Admin আবার লক হবে।"
+    ? "Admin: সব এডিট, দিন শেষে Actual Cash মিলানো আর PDF ডাউনলোড — সব আপনার হাতে। User-এ চাপলেই Admin আবার লক হবে।"
     : "User: শুধু Manual Entry দিবেন। Admin খুলতে PIN লাগবে।";
 }
 function hidePin(){
