@@ -116,7 +116,7 @@
   .prepared{text-align:left!important;padding:4px 6px!important}
   .prepared .seal{width:clamp(48px,9vw,92px);height:auto;vertical-align:middle;margin-left:6px}
   .prepared .signature{width:clamp(56px,10.5vw,108px);height:auto;vertical-align:middle;margin-left:8px}
-  @media (max-width:760px){
+  @media screen and (max-width:760px){
     .grid{grid-template-columns:1fr 1fr}
     .f-type,.f-name,.f-ac,.f-amt,.f-rem,.f-tr{grid-column:span 1}
     .f-type,.f-name{grid-column:span 2}
@@ -129,7 +129,7 @@
     table.sheet th,.datebar,.depbar,.wdbar{font-size:7.5px!important}
     .actions .btn{flex:1 1 auto}
   }
-  @page{size:A4 portrait;margin:8mm}
+  @page{size:A4 portrait;margin:6mm}
   @media print{
     *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
     body{background:#fff}.panel,.no-print{display:none!important}
@@ -137,7 +137,8 @@
     table.sheet{width:100%}
     table.sheet tr{break-inside:avoid}
     /* PDF: borders as approved, cells only a little bigger than the main sheet */
-    table.sheet td:not(.sep),table.sheet th{border-color:#666!important;font-size:12px!important;padding:3px 4px!important}
+    table.sheet td:not(.sep):not(.shop):not(.big-total),table.sheet th{border-color:#666!important;font-size:10px!important;padding:2px 3px!important;overflow-wrap:normal!important;word-break:normal!important}
+    table.sheet td:not(.sep):not(.shop):not(.big-total):not(.exp-details),table.sheet th{white-space:nowrap}
     table.sheet tr.entry td{height:1.8em}
     table.sheet tr.entry.empty td{height:1.8em}
     table.sheet tr.blankrow td{height:1.8em}
